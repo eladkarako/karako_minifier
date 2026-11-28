@@ -18,15 +18,15 @@ name = "karako_minifier"
 path = "src/main.rs"
 
 [dependencies]
-anyhow = { version = "1.0.104" }                          # Flexible error handling with context
+anyhow = { version = "1.0.105" }                          # Flexible error handling with context
 chrono = { version = "0.4.45", default-features = false, features = ["clock"] }   # Date and time handling
-clap = { version = "4.6.7", features = ["derive", "wrap_help", "usage", "cargo", "suggestions", "help", "color"] }         # Command-line argument parsing with derive macros
-filetime = { version = "0.2.29" }                          # Access and modify file metadata timestamps
+clap = { version = "4.6.10", features = ["derive", "wrap_help", "usage", "cargo", "suggestions", "help", "color"] }         # Command-line argument parsing with derive macros
+filetime = { version = "0.2.30" }                          # Access and modify file metadata timestamps
 is-terminal = { version = "0.4.17" }                       # Detect if stdout/stderr is connected to a terminal
 num_cpus = { version = "1.17.0" }                          # Query the number of CPUs available
 proc-macro2 = { version = "1.0.107" }                     # Procedural macro utilities and token manipulation
 tempfile = { version = "3.27.0" }                          # Creating temporary files
-tokio = { version = "1.53.1", features = ["full"] }        # Async runtime with all features enabled
+tokio = { version = "1.54.1", features = ["full"] }        # Async runtime with all features enabled
 alphanumeric-sort = { version = "1.5.8" }                   # sort correctly when entry has numbers
 
 [dev-dependencies]
@@ -37,15 +37,15 @@ temp-dir = "0.2.0"                                          # Simple temporary d
 mimalloc = { version = "0.1.52" }
 
 [target.x86_64-pc-windows-msvc.build-dependencies]
-toml = "1.2.1"
+toml = "1.2.3"
 winres = "0.1.12"
 
 [target.i686-pc-windows-msvc.build-dependencies]
-toml = "1.2.1"
+toml = "1.2.3"
 winres = "0.1.12"
 
 [target.aarch64-pc-windows-msvc.build-dependencies]
-toml = "1.2.1"
+toml = "1.2.3"
 winres = "0.1.12"
 
 [profile.release]
