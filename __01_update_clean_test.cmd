@@ -45,6 +45,9 @@ pushd "%~sdp0"
 
 ::------------------ run once, on Windows for all builds/tests.
 cargo update
+cargo install cargo-edit
+cargo upgrade --incompatible allow
+cargo update
 
 
 
