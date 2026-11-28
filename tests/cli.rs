@@ -6,7 +6,7 @@ use std::process::{Command, Output, Stdio};
 use temp_dir::TempDir;
 
 fn binary() -> &'static str {
-    env!("CARGO_BIN_EXE_rust_minifier")
+    env!("CARGO_BIN_EXE_karako_minifier")
 }
 
 fn run_stdin(
@@ -19,7 +19,7 @@ fn run_stdin(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("failed to start rust_minifier");
+        .expect("failed to start karako_minifier");
     child
         .stdin
         .as_mut()

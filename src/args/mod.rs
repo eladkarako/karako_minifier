@@ -72,7 +72,7 @@ pub struct Args {
     /// Matching is case-insensitive and applied only to the filename, not the full path.
     ///
     /// for example:
-    /// rust_minifier src/ --exclude test --exclude mock
+    /// karako_minifier src/ --exclude test --exclude mock
     /// will exclude files like: `test_helper.rs`, `mock_data.toml`, `my_test.rs`
     #[arg(long)]
     pub exclude: Vec<String>,

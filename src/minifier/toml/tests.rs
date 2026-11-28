@@ -44,7 +44,7 @@ fn test_minify_handles_strings_with_hashes() {
 #[test]
 fn test_minify_complex_toml() {
     let minifier = TomlMinifier;
-    let source = "[package]\nname = \"rust_minifier\" # package name\nversion = \"1.0.0\" # version";
+    let source = "[package]\nname = \"karako_minifier\" # package name\nversion = \"1.0.0\" # version";
     let result = minifier
         .minify(source, &MinifierOptions::default())
         .unwrap();

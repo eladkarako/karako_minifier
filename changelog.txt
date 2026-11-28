@@ -1,3 +1,6 @@
+26.11.29
+* `rust_minifier` is no longer for just RustLang, it is best to rebrand it with something unique as "minifier" is too broad term, `karako_minifier` is not hinting for the purpose of the product, but it does unique. supports identifying more than 90 languages as well as ignoring the ones that are not capable of (or should be) handling. 
+
 26.11.24
 + updated the package description and README help header to describe the expanded format support. [commit 9de3f47, 014b0b0]
 + rewrote `README.md` with the new `--help`, a supported-type overview grouped by category, the full `--list-types` output, an excluded-type table, language override examples and new use cases. [commit b18f7a0]

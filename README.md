@@ -1,4 +1,4 @@
-# rust_minifier
+# karako_minifier
 
 ![](resources/logos/app.png)
 
@@ -43,7 +43,7 @@
 
 ## what it does
 
-`rust_minifier` removes comments and redundant whitespace from source code.
+`karako_minifier` removes comments and redundant whitespace from source code.
 It is not limited to Rust: it supports 90 text-based file types, including
 web files (HTML, CSS, JavaScript, TypeScript), Android and JVM files
 (Java, Kotlin, Gradle, AIDL, ProGuard, Smali), data files (JSON, YAML, TOML,
@@ -66,7 +66,7 @@ formats such as YAML, shell scripts and Makefiles always keep their lines.
 comment and whitespace minifier for Rust, web, Android, JVM, data, build and scripting text files;
 fast parallel CLI.
 
-Usage: rust_minifier.exe [OPTIONS] [FILES]...
+Usage: karako_minifier.exe [OPTIONS] [FILES]...
 
 Arguments:
   [FILES]...
@@ -127,7 +127,7 @@ Options:
           Files whose names contain any of these patterns are skipped during processing. Matching is
           case-insensitive and applied only to the filename, not the full path.
 
-          for example: rust_minifier src/ --exclude test --exclude mock will exclude files like:
+          for example: karako_minifier src/ --exclude test --exclude mock will exclude files like:
           `test_helper.rs`, `mock_data.toml`, `my_test.rs`
 
       --soft-split <SOFT_SPLIT>
@@ -142,8 +142,8 @@ Options:
   -V, --version
           Print version
 
-Repository:    https://github.com/eladkarako/rust_minifier
-Homepage:      https://github.com/eladkarako/rust_minifier
+Repository:    https://github.com/eladkarako/karako_minifier
+Homepage:      https://github.com/eladkarako/karako_minifier
 Use --list-types to see every supported file type.
 ```
 
@@ -152,7 +152,7 @@ Use --list-types to see every supported file type.
 The authoritative list is always available from the program:
 
 ```text
-rust_minifier --list-types
+karako_minifier --list-types
 ```
 
 It prints every supported type grouped by category, followed by every excluded
@@ -327,7 +327,7 @@ These are detected but intentionally not minified. The program skips them and
   names (`.config`, `.m`, `.inc`, `.lock`), the file contents.
 - `--type <LANGUAGE>` or `-t <LANGUAGE>` forces one language for every input.
   This is how you minify stdin or a file with an unusual extension:
-  `type page.txt | rust_minifier -t html`.
+  `type page.txt | karako_minifier -t html`.
 - Without `--type`, stdin is treated as Rust.
 - `--preserve-line-breaks` keeps newlines for engines that can safely do so.
   Line based formats (YAML, shell, INI, Makefile, ...) already keep their lines.
@@ -338,8 +338,8 @@ These are detected but intentionally not minified. The program skips them and
 
 ### uses
 - drag and drop any supported file over the executable as an argument to generate a minified file.
-- run `rust_minifier . --concat-to all.txt` to recursively walk all files and folders (in parallel - highly advised! very fast!) and join everything after minification to `all.txt` in the current folder.
-- use `--type` to minify stdin: `type index.html | rust_minifier -t html > index.min.html`.
+- run `karako_minifier . --concat-to all.txt` to recursively walk all files and folders (in parallel - highly advised! very fast!) and join everything after minification to `all.txt` in the current folder.
+- use `--type` to minify stdin: `type index.html | karako_minifier -t html > index.min.html`.
 - use it in your own batch files and first recursively collect the paths to all supported files in your project, before executing this program ONCE with all those as arguments; it works in parallel. Then walk through to join all the files with `_minified` in them; they already include their fully qualified path as the first line (by default), so you can easily create one file that documents your project's structure.
 - if your A.I. code agent is chat-based, you can split a long output into multiple files based on a maximum character length limit using `--soft-split`; it is only effective when used with `--concat-to` to a file.
 - use `--exclude test --exclude mock` to keep test and mock files out of the result.
@@ -352,7 +352,7 @@ These are detected but intentionally not minified. The program skips them and
 - strip comments from Android resources and Gradle files before packaging or review.
 
 ### Documentation
-you can see the source, program components and notes using this rust-doc generated website: https://eladkarako.github.io/rust_minifier/rust_minifier/index.html
+you can see the source, program components and notes using this rust-doc generated website: https://eladkarako.github.io/karako_minifier/karako_minifier/index.html
 
 <hr/>
 

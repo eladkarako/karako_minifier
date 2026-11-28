@@ -2,19 +2,19 @@
 authors = ["Elad Karako <eladkarako@gmail.com>"]
 categories = ["command-line-utilities", "text-processing"]
 description = "comment and whitespace minifier for Rust, web, Android, JVM, data, build and scripting text files; fast parallel CLI."
-documentation = "https://github.com/eladkarako/rust_minifier#readme"
+documentation = "https://github.com/eladkarako/karako_minifier#readme"
 edition = "2024"
-homepage = "https://github.com/eladkarako/rust_minifier"
+homepage = "https://github.com/eladkarako/karako_minifier"
 keywords = ["minifier", "comment-remover", "rustdoc-remover", "parallel", "cli"]
 license = "MIT"
-name = "rust_minifier"
+name = "karako_minifier"
 readme = "README.md"
-repository = "https://github.com/eladkarako/rust_minifier"
+repository = "https://github.com/eladkarako/karako_minifier"
 rust-version = "1.93.0"
 version = "26.11.24"
 
 [[bin]]
-name = "rust_minifier"
+name = "karako_minifier"
 path = "src/main.rs"
 
 [dependencies]
