@@ -25,8 +25,8 @@ cargo doc --verbose --no-deps --document-private-items --message-format human --
 mkdir "target\doc"
 
 copy /y "resources\doc\index.html"    "target\doc\index.html"
-copy /y "resources\doc\app.ico"       "target\doc\favicon.ico"
 copy /y "resources\doc\.nojekyll"     "target\doc\.nojekyll"
+copy /y "resources\logos\app.ico"     "target\doc\favicon.ico"
 
 
 pause
