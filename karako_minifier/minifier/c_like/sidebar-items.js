@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["NEXT_CONTINUES","PREVIOUS_EXPECTS_MORE"],"enum":["TokenKind"],"fn":["dangerous_punctuation_pair","is_word_start","minify_c_like","needs_space","next_can_continue_statement","previous_can_end_statement","reconstruct","regex_allowed_after","should_insert_semicolon","tokenize"],"mod":["profile"],"struct":["CLikeMinifier","Lexer","Token"]};
