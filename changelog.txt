@@ -1,4 +1,6 @@
 26.11.29
+* fixed `--soft-split` for `--concat-to`: it now redistributes whole minified files (including their path comments) into `_part_XX_of_YY` output files instead of being ignored. Each part is filled as much as possible without exceeding the limit, chunks are never split, and an oversized chunk is written unchanged in its own part.
+* removed the deprecated `filetime` usage in favour of `std::fs::FileTimes`, dropped the unused `tempfile` dependency and the redundant `homepage` manifest key, and cleaned up dead code so `cargo check --all-targets` is warning-free.
 * `rust_minifier` is no longer for just RustLang, it is best to rebrand it with something unique as "minifier" is too broad term, `karako_minifier` is not hinting for the purpose of the product, but it does unique. supports identifying more than 90 languages as well as ignoring the ones that are not capable of (or should be) handling. (aaa70e7)
 
 26.11.24

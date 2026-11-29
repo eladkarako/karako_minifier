@@ -850,14 +850,6 @@ fn dangerous_punctuation_pair(
         && (matches!(pair, ['[', '['] | [']', ']'])))
 }
 
-fn is_word(token: &Token) -> Option<&str> {
-    if token.kind == TokenKind::Word {
-        Some(token.text.as_str())
-    } else {
-        None
-    }
-}
-
 const PREVIOUS_EXPECTS_MORE: &[&str] = &[
     "new",
     "typeof",

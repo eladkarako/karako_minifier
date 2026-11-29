@@ -1,7 +1,7 @@
 use anyhow::Result;
-use filetime::{set_file_atime, set_file_mtime, FileTime};
-use std::fs;
+use std::fs::{self, FileTimes};
 use std::path::Path;
+use std::time::{Duration, UNIX_EPOCH};
 
 /// Metadata for a file (timestamps).
 #[derive(Debug, Clone)]
@@ -30,11 +30,16 @@ pub fn apply_metadata(
     path: &Path,
     meta: &FileMetadata,
 ) -> Result<()> {
-    let mtime = FileTime::from_unix_time(meta.modified as i64, 0);
-    let atime = FileTime::from_unix_time(meta.accessed as i64, 0);
+    let mtime = UNIX_EPOCH + Duration::from_secs(meta.modified);
+    let atime = UNIX_EPOCH + Duration::from_secs(meta.accessed);
+    let times = FileTimes::new()
+        .set_modified(mtime)
+        .set_accessed(atime);
 
-    set_file_mtime(path, mtime)?;
-    set_file_atime(path, atime)?;
+    fs::OpenOptions::new()
+        .write(true)
+        .open(path)?
+        .set_times(times)?;
 
     Ok(())
 }

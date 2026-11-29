@@ -42,52 +42,188 @@ fn parse_soft_split(soft_split: &str) -> Result<Option<usize>> {
     if normalized == "unlimited" || normalized.is_empty() {
         Ok(None)
     } else {
-        normalized
-            .parse::<usize>()
-            .map(Some)
-            .map_err(|_| anyhow::anyhow!("Invalid soft_split value: {}. Use 'unlimited' or a positive number.", soft_split))
+        let limit = normalized.parse::<usize>().map_err(|_| {
+            anyhow::anyhow!(
+                "Invalid soft_split value: {}. Use 'unlimited' or a positive number.",
+                soft_split
+            )
+        })?;
+        if limit == 0 {
+            return Err(anyhow::anyhow!(
+                "Invalid soft_split value: 0. Use 'unlimited' or a positive number."
+            ));
+        }
+        Ok(Some(limit))
     }
 }
 
-fn soft_split_content(
-    content: &str,
+/// Partition whole minified-file chunks into parts whose total length
+/// stays within `max_chars`.
+///
+/// Each part is filled by scanning the original (sorted) order and adding
+/// every chunk that still fits. Chunks that do not fit are retried in a
+/// later part, so the first parts are filled as much as possible while the
+/// relative order inside each part is preserved. A chunk that is larger
+/// than the limit on its own is emitted alone, unchanged, because splitting
+/// its content is not allowed.
+fn soft_split_groups(
+    sizes: &[usize],
     max_chars: usize,
-) -> Vec<String> {
-    if content.len() <= max_chars {
-        return vec![content.to_string()];
-    }
+) -> Vec<Vec<usize>> {
+    let mut remaining: Vec<usize> = (0..sizes.len()).collect();
+    let mut groups = Vec::new();
 
-    // Split by the minified file separator (3 newlines)
-    let chunks: Vec<&str> = content.split(SEPARATOR).collect();
+    while !remaining.is_empty() {
+        let mut group = Vec::new();
+        let mut group_len = 0usize;
+        let mut deferred = Vec::new();
 
-    let mut parts = Vec::new();
-    let mut current_part = String::new();
-
-    for (idx, chunk) in chunks.iter().enumerate() {
-        let chunk_with_sep = if idx == 0 {
-            chunk.to_string()
-        } else {
-            format!("{}{}", SEPARATOR, chunk)
-        };
-
-        if current_part.is_empty() {
-            current_part.push_str(&chunk_with_sep);
-        } else if (current_part.len() + chunk_with_sep.len())
-            <= max_chars
-        {
-            current_part.push_str(&chunk_with_sep);
-        } else {
-            // Would exceed limit, save current and start new
-            parts.push(current_part);
-            current_part = chunk_with_sep;
+        for &idx in &remaining {
+            let size = sizes[idx];
+            if group_len.saturating_add(size) <= max_chars {
+                group.push(idx);
+                group_len += size;
+            } else {
+                deferred.push(idx);
+            }
         }
+
+        if group.is_empty() {
+            // Nothing fits into an empty part: every remaining chunk is
+            // oversized. Emit each one alone, preserving their order.
+            groups.extend(
+                deferred
+                    .into_iter()
+                    .map(|idx| vec![idx]),
+            );
+            break;
+        }
+
+        groups.push(group);
+        remaining = deferred;
     }
 
-    if !current_part.is_empty() {
-        parts.push(current_part);
+    groups
+}
+
+/// Build the path for one part of a soft-split concatenated output.
+fn part_destination(
+    dest: &str,
+    part: usize,
+    total: usize,
+) -> String {
+    let path = Path::new(dest);
+    let stem = path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("output");
+    let parent = path.parent();
+
+    let file_name = match path
+        .extension()
+        .and_then(|s| s.to_str())
+    {
+        Some(ext) => format!(
+            "{}_part_{:02}_of_{:02}.{}",
+            stem, part, total, ext
+        ),
+        None => {
+            format!("{}_part_{:02}_of_{:02}", stem, part, total)
+        }
+    };
+
+    match parent {
+        Some(parent) if !parent.as_os_str().is_empty() => parent
+            .join(file_name)
+            .to_string_lossy()
+            .to_string(),
+        _ => file_name,
+    }
+}
+
+fn sort_processed_files(files: &mut [ProcessedFile]) {
+    files.sort_by(|a, b| {
+        match a
+            .language
+            .category
+            .cmp(&b.language.category)
+        {
+            std::cmp::Ordering::Equal => {
+                compare_str(&a.file_path, &b.file_path)
+            }
+            other => other,
+        }
+    });
+}
+
+fn write_selected(
+    files: &[ProcessedFile],
+    indices: &[usize],
+    dest: &str,
+) -> Result<()> {
+    let file = fs::File::create(dest)?;
+    let mut writer = BufWriter::new(file);
+
+    for &idx in indices {
+        writer.write_all(files[idx].minified_content.as_bytes())?;
     }
 
-    parts
+    writer.flush()?;
+    Ok(())
+}
+
+fn write_concatenated(
+    files: &[ProcessedFile],
+    dest: &str,
+    max_chars: Option<usize>,
+) -> Result<()> {
+    let all_indices: Vec<usize> = (0..files.len()).collect();
+
+    let groups = match max_chars {
+        Some(limit) => {
+            let sizes: Vec<usize> = files
+                .iter()
+                .map(|f| f.minified_content.len())
+                .collect();
+            soft_split_groups(&sizes, limit)
+        }
+        None => vec![all_indices.clone()],
+    };
+
+    // A single part means the content either fits, or consists of one
+    // oversized chunk that cannot be split. Keep the original destination.
+    if groups.len() <= 1 {
+        let indices = groups
+            .first()
+            .cloned()
+            .unwrap_or(all_indices);
+        write_selected(files, &indices, dest)?;
+        return Ok(());
+    }
+
+    let total_parts = groups.len();
+    eprintln!("━━━ Soft Split Output ━━━");
+    eprintln!("  Limit: {} bytes per part", max_chars.unwrap_or(0));
+    eprintln!();
+
+    for (idx, group) in groups.iter().enumerate() {
+        let part_path = part_destination(dest, idx + 1, total_parts);
+        write_selected(files, group, &part_path)?;
+        let part_len: usize = group
+            .iter()
+            .map(|&i| files[i].minified_content.len())
+            .sum();
+        eprintln!(
+            "  [{}] {} ({} bytes, {} files)",
+            idx + 1,
+            part_path,
+            part_len,
+            group.len()
+        );
+    }
+    eprintln!();
+
+    Ok(())
 }
 
 pub async fn process_all(args: &Args) -> Result<()> {
@@ -157,6 +293,13 @@ pub async fn process_all(args: &Args) -> Result<()> {
         &args.concat_to,
         &output_extension,
     )?;
+    if soft_split_limit.is_some() && concat_to_destination.is_none()
+    {
+        eprintln!(
+            "Note: --soft-split only applies when --concat-to writes to a file; ignoring it for STDOUT."
+        );
+        eprintln!();
+    }
     let suffix = args.suffix.clone();
     let include_file_path = args.include_source_path();
     let num_files = expanded_files.len();
@@ -178,7 +321,6 @@ pub async fn process_all(args: &Args) -> Result<()> {
                     &suffix,
                     concat_to_dest.as_deref(),
                     include_file_path,
-                    soft_split_limit,
                     stdout,
                     forced_language,
                     minifier_options,
@@ -216,25 +358,9 @@ pub async fn process_all(args: &Args) -> Result<()> {
         eprintln!("  Destination: {}", dest);
         eprintln!();
 
-        // Create sorted copy to show order
-        let mut sorted = processed_files.clone();
-        sorted.sort_by(|a, b| {
-            match a
-                .language
-                .category
-                .cmp(&b.language.category)
-            {
-                std::cmp::Ordering::Equal => {
-                    alphanumeric_sort::compare_str(
-                        &a.file_path,
-                        &b.file_path,
-                    )
-                }
-                other => other,
-            }
-        });
+        sort_processed_files(&mut processed_files);
 
-        for (i, pf) in sorted.iter().enumerate() {
+        for (i, pf) in processed_files.iter().enumerate() {
             eprintln!(
                 "  [{}] ({}) {}",
                 i + 1,
@@ -244,7 +370,11 @@ pub async fn process_all(args: &Args) -> Result<()> {
         }
         eprintln!();
 
-        sort_and_write_concatenated(&processed_files, dest)?;
+        write_concatenated(
+            &processed_files,
+            dest,
+            soft_split_limit,
+        )?;
     }
 
     if !errors.is_empty() {
@@ -257,38 +387,6 @@ pub async fn process_all(args: &Args) -> Result<()> {
     let elapsed = start_time.elapsed().as_millis();
     eprintln!("━━━ Summary ━━━");
     eprintln!("  Total time: {}ms", elapsed);
-    Ok(())
-}
-
-fn sort_and_write_concatenated(
-    files: &[ProcessedFile],
-    dest: &str,
-) -> Result<()> {
-    let mut sorted = files.to_vec();
-
-    // Sort: first by language category, then by file path using
-    // natural/alphanumeric ordering (UTF-8 aware).
-    sorted.sort_by(|a, b| {
-        match a
-            .language
-            .category
-            .cmp(&b.language.category)
-        {
-            std::cmp::Ordering::Equal => {
-                compare_str(&a.file_path, &b.file_path)
-            }
-            other => other,
-        }
-    });
-
-    let file = fs::File::create(dest)?;
-    let mut writer = BufWriter::new(file);
-
-    for pf in sorted {
-        writer.write_all(pf.minified_content.as_bytes())?;
-    }
-
-    writer.flush()?;
     Ok(())
 }
 
@@ -456,7 +554,6 @@ async fn process_single_file<W: io::Write + Send + 'static>(
     suffix: &str,
     concat_to_path: Option<&str>,
     include_file_path: bool,
-    soft_split_limit: Option<usize>,
     stdout: Arc<Mutex<W>>,
     forced_language: Option<&'static Language>,
     options: minifier::MinifierOptions,
@@ -509,45 +606,18 @@ async fn process_single_file<W: io::Write + Send + 'static>(
         }));
     }
 
-    let parts = if let Some(limit) = soft_split_limit {
-        soft_split_content(&output, limit)
-    } else {
-        vec![output]
-    };
+    let output_path = get_deduplicated_path(path, suffix)?;
+    let file = fs::File::create(&output_path)?;
+    let mut writer = BufWriter::new(file);
+    writer.write_all(output.as_bytes())?;
+    writer.flush()?;
+    drop(writer);
+    apply_metadata(&output_path, &meta)?;
 
-    if parts.len() == 1 {
-        let output_path = get_deduplicated_path(path, suffix)?;
-        let file = fs::File::create(&output_path)?;
-        let mut writer = BufWriter::new(file);
-        writer.write_all(parts[0].as_bytes())?;
-        writer.flush()?;
-        apply_metadata(&output_path, &meta)?;
-
-        let mut stdout_lock = stdout.lock().await;
-        stdout_lock.write_all(parts[0].as_bytes())?;
-        stdout_lock.flush()?;
-    } else {
-        let total_parts = parts.len();
-        for (idx, part) in parts.iter().enumerate() {
-            let part_num = idx + 1;
-            let part_suffix = format!(
-                "{}_part_{:02}_{:02}",
-                suffix, part_num, total_parts
-            );
-            let output_path =
-                get_deduplicated_path(path, &part_suffix)?;
-            let file = fs::File::create(&output_path)?;
-            let mut writer = BufWriter::new(file);
-            writer.write_all(part.as_bytes())?;
-            writer.flush()?;
-            apply_metadata(&output_path, &meta)?;
-
-            // Write to stdout if no concat_to
-            let mut stdout_lock = stdout.lock().await;
-            stdout_lock.write_all(part.as_bytes())?;
-            stdout_lock.flush()?;
-        }
-    }
+    // Write to stdout when not concatenating to a file.
+    let mut stdout_lock = stdout.lock().await;
+    stdout_lock.write_all(output.as_bytes())?;
+    stdout_lock.flush()?;
 
     Ok(None)
 }

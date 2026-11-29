@@ -24,14 +24,8 @@ pub static JSON: JsonProfile = JsonProfile {
     remove_trailing_commas: true,
 };
 
-/// JSON with comments.
-pub static JSONC: JsonProfile = JsonProfile {
-    allow_comments: true,
-    allow_single_quotes: true,
-    remove_trailing_commas: true,
-};
-
 /// JSON5, which additionally allows single quoted strings.
+#[cfg(test)]
 pub static JSON5: JsonProfile = JsonProfile {
     allow_comments: true,
     allow_single_quotes: true,

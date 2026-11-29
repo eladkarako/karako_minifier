@@ -32,12 +32,7 @@ impl Minifier for MarkupMinifier {
 #[derive(Debug, Clone)]
 enum Token {
     Text(String),
-    Tag {
-        text: String,
-        name: String,
-        closing: bool,
-        self_closing: bool,
-    },
+    Tag { text: String, name: String },
     Opaque(String),
 }
 
@@ -769,8 +764,6 @@ pub fn minify_markup(
                         tokens.push(Token::Tag {
                             text: tag.text,
                             name: tag.name,
-                            closing: tag.closing,
-                            self_closing: tag.self_closing,
                         });
                         if !processed.is_empty() {
                             tokens.push(Token::Opaque(processed));
@@ -782,8 +775,6 @@ pub fn minify_markup(
                         tokens.push(Token::Tag {
                             text: normalize_tag(&close_raw),
                             name,
-                            closing: true,
-                            self_closing: false,
                         });
                         position = close_end;
                         continue;
@@ -799,8 +790,6 @@ pub fn minify_markup(
                     tokens.push(Token::Tag {
                         text: tag.text,
                         name: tag.name,
-                        closing: tag.closing,
-                        self_closing: tag.self_closing,
                     });
                     if !processed.is_empty() {
                         tokens.push(Token::Opaque(processed));
@@ -812,8 +801,6 @@ pub fn minify_markup(
                 tokens.push(Token::Tag {
                     text: tag.text,
                     name: tag.name,
-                    closing: tag.closing,
-                    self_closing: tag.self_closing,
                 });
                 position = next_position;
                 continue;

@@ -391,3 +391,72 @@ fn test_processed_file_clone() {
     assert_eq!(pf.language.id, cloned.language.id);
     assert_eq!(pf.minified_content, cloned.minified_content);
 }
+
+/// When everything fits, soft split keeps a single group.
+#[test]
+fn test_soft_split_groups_single_part_when_content_fits() {
+    let groups = soft_split_groups(&[10, 20, 30], 100);
+    assert_eq!(groups, vec![vec![0, 1, 2]]);
+}
+
+/// When the original order already fits, soft split keeps it.
+#[test]
+fn test_soft_split_groups_keeps_original_order() {
+    let groups = soft_split_groups(&[4, 4, 4], 10);
+    assert_eq!(groups, vec![vec![0, 1], vec![2]]);
+}
+
+/// A chunk that does not fit is deferred so later chunks can fill the
+/// current part, keeping every chunk whole.
+#[test]
+fn test_soft_split_groups_fills_first_part_with_later_chunks() {
+    let groups = soft_split_groups(&[7, 6, 4, 3], 10);
+    assert_eq!(groups, vec![vec![0, 3], vec![1, 2]]);
+}
+
+/// A chunk larger than the limit is emitted alone and unchanged.
+#[test]
+fn test_soft_split_groups_emits_oversized_chunk_alone() {
+    let groups = soft_split_groups(&[25, 3, 4], 10);
+    assert_eq!(groups, vec![vec![1, 2], vec![0]]);
+}
+
+/// Several oversized chunks are each kept alone in their original order.
+#[test]
+fn test_soft_split_groups_preserves_oversized_order() {
+    let groups = soft_split_groups(&[25, 30, 40], 10);
+    assert_eq!(groups, vec![vec![0], vec![1], vec![2]]);
+}
+
+/// Part file names keep the destination directory and extension.
+#[test]
+fn test_part_destination_keeps_directory_and_extension() {
+    let dest = Path::new("output").join("all.txt");
+    let part = part_destination(dest.to_str().unwrap(), 1, 3);
+    let part_path = Path::new(&part);
+
+    assert_eq!(
+        part_path
+            .file_name()
+            .unwrap()
+            .to_str()
+            .unwrap(),
+        "all_part_01_of_03.txt"
+    );
+    assert_eq!(
+        part_path
+            .parent()
+            .unwrap()
+            .file_name()
+            .unwrap(),
+        "output"
+    );
+}
+
+/// Zero is not a useful soft split limit and is rejected.
+#[test]
+fn test_parse_soft_split_rejects_zero() {
+    assert!(parse_soft_split("0").is_err());
+    assert_eq!(parse_soft_split("unlimited").unwrap(), None);
+    assert_eq!(parse_soft_split("16000").unwrap(), Some(16000));
+}

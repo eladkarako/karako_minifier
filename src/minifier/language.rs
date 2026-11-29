@@ -35,24 +35,6 @@ pub enum EngineKind {
     Php,
 }
 
-impl EngineKind {
-    /// Short human readable engine name used by `--list-types`.
-    pub fn name(self) -> &'static str {
-        match self {
-            EngineKind::Rust => "rust-token",
-            EngineKind::Toml => "toml-lines",
-            EngineKind::Markup => "markup",
-            EngineKind::CStyle => "c-like",
-            EngineKind::Css => "css",
-            EngineKind::Json => "json",
-            EngineKind::Sql => "sql",
-            EngineKind::GraphQl => "graphql",
-            EngineKind::LineBased => "line-based",
-            EngineKind::Php => "php-mixed",
-        }
-    }
-}
-
 /// How a source path comment is rendered for a language.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CommentStyle {
@@ -61,6 +43,7 @@ pub enum CommentStyle {
     /// A block comment, for example `<!-- path -->`.
     Block(&'static str, &'static str),
     /// The format has no safe comment syntax.
+    #[allow(dead_code)]
     None,
 }
 
@@ -144,10 +127,12 @@ pub struct Language {
     /// Documentation grouping.
     pub category: Category,
     /// Whether the engine is expected to emit a single line.
+    #[allow(dead_code)]
     pub single_line: bool,
     /// Extra identifiers accepted by `--type`.
     pub aliases: &'static [&'static str],
     /// Short caveat shown in documentation.
+    #[allow(dead_code)]
     pub notes: &'static str,
 }
 
@@ -1860,6 +1845,7 @@ pub fn type_listing() -> String {
 }
 
 /// A compact list of supported extensions, used by help text.
+#[cfg(test)]
 pub fn supported_extension_summary() -> String {
     let mut extensions: Vec<&'static str> = Vec::new();
     for language in LANGUAGES {

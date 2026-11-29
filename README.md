@@ -131,8 +131,11 @@ Options:
           `test_helper.rs`, `mock_data.toml`, `my_test.rs`
 
       --soft-split <SOFT_SPLIT>
-          Try to limit maximum number of characters per file in --concat-to result, by generating
-          multiple files each with a '_part_XX_of_YY' suffix
+          Try to keep each --concat-to output file under this many UTF-8 bytes.
+
+          The limit is soft: whole minified files (including their path comment) are moved between
+          parts, never split. Files larger than the limit on their own are written unchanged. When
+          more than one part is needed, each is named with a `_part_XX_of_YY` suffix.
 
           [default: unlimited]
 
@@ -143,7 +146,6 @@ Options:
           Print version
 
 Repository:    https://github.com/eladkarako/karako_minifier
-Homepage:      https://github.com/eladkarako/karako_minifier
 Use --list-types to see every supported file type.
 ```
 
@@ -341,7 +343,7 @@ These are detected but intentionally not minified. The program skips them and
 - run `karako_minifier . --concat-to all.txt` to recursively walk all files and folders (in parallel - highly advised! very fast!) and join everything after minification to `all.txt` in the current folder.
 - use `--type` to minify stdin: `type index.html | karako_minifier -t html > index.min.html`.
 - use it in your own batch files and first recursively collect the paths to all supported files in your project, before executing this program ONCE with all those as arguments; it works in parallel. Then walk through to join all the files with `_minified` in them; they already include their fully qualified path as the first line (by default), so you can easily create one file that documents your project's structure.
-- if your A.I. code agent is chat-based, you can split a long output into multiple files based on a maximum character length limit using `--soft-split`; it is only effective when used with `--concat-to` to a file.
+- if your A.I. code agent is chat-based, you can split a long output into multiple files based on a maximum length limit using `--soft-split`; it is only effective when used with `--concat-to` to a file. Whole minified files (with their path comments) are redistributed between parts, never split, so each part can be pasted as-is. Files that are larger than the limit on their own are kept intact in a single part.
 - use `--exclude test --exclude mock` to keep test and mock files out of the result.
 
 ### use cases

@@ -77,7 +77,12 @@ pub struct Args {
     #[arg(long)]
     pub exclude: Vec<String>,
 
-    /// Try to limit maximum number of characters per file in --concat-to result, by generating multiple files each with a '_part_XX_of_YY' suffix.
+    /// Try to keep each --concat-to output file under this many UTF-8 bytes.
+    ///
+    /// The limit is soft: whole minified files (including their path comment)
+    /// are moved between parts, never split. Files larger than the limit on
+    /// their own are written unchanged. When more than one part is needed,
+    /// each is named with a `_part_XX_of_YY` suffix.
     #[arg(long, default_value = "unlimited")]
     pub soft_split: String,
 }
@@ -96,8 +101,10 @@ impl Args {
     pub fn minifier_options(
         &self
     ) -> crate::minifier::MinifierOptions {
-        crate::minifier::MinifierOptions {
-            preserve_line_breaks: self.preserve_line_breaks,
+        if self.preserve_line_breaks {
+            crate::minifier::MinifierOptions::line_preserving()
+        } else {
+            crate::minifier::MinifierOptions::single_line()
         }
     }
 }

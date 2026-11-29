@@ -90,6 +90,7 @@ pub fn minifier_for_language(
 }
 
 /// Detect a language from a path and return its minifier.
+#[cfg(test)]
 pub fn get_minifier(path: &Path) -> Result<Box<dyn Minifier>> {
     let language =
         language::detect_language(path).ok_or_else(|| {
@@ -119,15 +120,8 @@ pub fn minify_with_language(
     minifier.minify(source, options)
 }
 
-/// Public minify function that auto-detects file type.
-pub fn minify(
-    source: &str,
-    path: &Path,
-) -> Result<String> {
-    minify_with_options(source, path, &MinifierOptions::default())
-}
-
 /// Public minify function with explicit options.
+#[cfg(test)]
 pub fn minify_with_options(
     source: &str,
     path: &Path,
