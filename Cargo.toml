@@ -11,7 +11,7 @@ name = "karako_minifier"
 readme = "README.md"
 repository = "https://github.com/eladkarako/karako_minifier"
 rust-version = "1.93.0"
-version = "26.11.24"
+version = "26.12.17"
 
 [[bin]]
 name = "karako_minifier"
@@ -19,12 +19,12 @@ path = "src/main.rs"
 
 [dependencies]
 anyhow = { version = "1.0.105" }                          # Flexible error handling with context
-chrono = { version = "0.4.45", default-features = false, features = ["clock"] }   # Date and time handling
+chrono = { version = "0.4.46", default-features = false, features = ["clock"] }   # Date and time handling
 clap = { version = "4.6.10", features = ["derive", "wrap_help", "usage", "cargo", "suggestions", "help", "color"] }         # Command-line argument parsing with derive macros
 is-terminal = { version = "0.4.17" }                       # Detect if stdout/stderr is connected to a terminal
 num_cpus = { version = "1.17.0" }                          # Query the number of CPUs available
 proc-macro2 = { version = "1.0.107" }                     # Procedural macro utilities and token manipulation
-tokio = { version = "1.54.1", features = ["full"] }        # Async runtime with all features enabled
+tokio = { version = "1.54.2", features = ["full"] }        # Async runtime with all features enabled
 alphanumeric-sort = { version = "1.5.8" }                   # sort correctly when entry has numbers
 
 [dev-dependencies]
