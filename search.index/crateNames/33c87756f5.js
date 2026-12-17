@@ -1,0 +1,1 @@
+rd_("okarako_minifier")
